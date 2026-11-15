@@ -33,6 +33,7 @@
 # Carpetas
 /segundo/LSE/lab-SAP/imagenes/
 /segundo/CDA/teoria/diapositivas/
+/segundo/**/transparencias/
 
 # MDs específicos que NO se deben rastrear
 segundo/CDA/teoria/tests-propios/**/*.md
