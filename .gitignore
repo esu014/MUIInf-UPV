@@ -1,6 +1,9 @@
 # macOS
 .DS_Store
 
+#Videos
+*.mp4
+
 # Environment variables
 .env
 .env.local
