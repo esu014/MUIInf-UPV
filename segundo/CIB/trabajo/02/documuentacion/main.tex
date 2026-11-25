@@ -1,0 +1,284 @@
+
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish,es-tabla]{babel}
+\usepackage{lmodern}
+% Código con cero barrado y guiones literales.
+\usepackage[mono,scaled=0.97]{zi4}
+\usepackage[margin=2.05cm,headheight=15pt]{geometry}
+\usepackage{microtype,graphicx,xcolor,booktabs,tabularx,array}
+\DisableLigatures{encoding=*,family=zi4}
+\usepackage{listings,enumitem,fancyhdr,lastpage,caption}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{pdftitle={Cifrado de la informacion - Trabajo 2},pdfauthor={Enrique Sopena},pdfsubject={GnuPG, age, OpenPGP y LUKS}}
+\definecolor{acento}{HTML}{164B65}
+\definecolor{fondocodigo}{HTML}{F1F4F6}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5.5pt}
+\setlength{\emergencystretch}{2em}
+\setlist{nosep,leftmargin=*}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\lstset{basicstyle=\ttfamily\footnotesize,backgroundcolor=\color{fondocodigo},breaklines=true,columns=fullflexible,keepspaces=true,showstringspaces=false,upquote=true,frame=single,rulecolor=\color{black!12},aboveskip=6pt,belowskip=6pt,literate={á}{{\'a}}1 {é}{{\'e}}1 {í}{{\'i}}1 {ó}{{\'o}}1 {ú}{{\'u}}1 {ñ}{{\~n}}1 {Á}{{\'A}}1 {ü}{{\"u}}1}
+\captionsetup{font=small,labelfont=bf,skip=5pt,hypcap=false}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\small\textcolor{acento}{Ciberseguridad · Trabajo 2}}
+\fancyhead[R]{\small Enrique Sopeña}
+\fancyfoot[C]{\small\thepage\ / \pageref{LastPage}}
+\renewcommand{\headrulewidth}{0.3pt}
+\newcommand{\figura}[4]{\begin{center}\includegraphics[width=#2,height=#3,keepaspectratio]{figuras/#1}\captionof{figure}{#4}\end{center}}
+\begin{document}
+\begin{center}
+  {\LARGE\bfseries\textcolor{acento}{Cifrado de la información}}\\[6pt]
+  {\large Protección de ficheros, gestión de claves y almacenamiento seguro}\\[8pt]
+  Enrique Sopeña · \texttt{esopurb@etsinf.upv.es}\\
+  Máster Universitario en Ingeniería Informática · UPV\\
+  25 de noviembre de 2026
+\end{center}
+
+\section{Fundamentos y criterios de protección}
+La protección de la información depende tanto del mecanismo criptográfico como del contexto en el que se aplica. Un disco cifrado limita el acceso a sus datos cuando permanece bloqueado, pero esa protección no acompaña automáticamente a un archivo que se envía por correo. A su vez, cifrar un documento para un destinatario no acredita la identidad de quien lo ha creado. Estas diferencias justifican abordar el problema desde tres perspectivas: protección de ficheros, intercambio entre usuarios y cifrado del almacenamiento.
+
+El trabajo analiza GnuPG y age mediante su instalación y uso en Ubuntu Desktop 24.04, y completa esas pruebas con una instalación sobre LUKS. El entorno consiste en una máquina virtual QEMU/KVM administrada con virt-manager y un disco virtual de 40 GiB. La virtualización permite estudiar el particionado y el arranque sin modificar el almacenamiento del equipo anfitrión.
+
+\subsection*{Confidencialidad, integridad e identidad}
+El cifrado preserva la \textbf{confidencialidad} al hacer que la recuperación del contenido dependa de un secreto. La \textbf{integridad} se refiere a la detección de modificaciones; la \textbf{autenticidad}, a la vinculación del contenido con su origen. Son propiedades relacionadas, pero distintas. En particular, comparar huellas SHA-256 permite comprobar si los archivos recuperados coinciden con el original disponible, aunque no identifica por sí mismo al remitente.
+
+En el cifrado simétrico, emisor y receptor dependen de un secreto compartido. Cuando se utiliza una contraseña, una función de derivación obtiene de ella material criptográfico; su fortaleza sigue siendo decisiva frente a intentos de adivinación. La criptografía de clave pública separa, en cambio, la información que se distribuye de la que debe permanecer privada. Esta separación facilita el intercambio sin acordar una contraseña distinta para cada envío.
+
+\subsection*{Elección de herramientas y alcance}
+\begin{center}\small
+  \begin{tabularx}{\linewidth}{p{2.1cm}YY}
+    \toprule Solución & Objeto de protección                             & Papel en el trabajo                             \\\midrule
+    GnuPG             & Ficheros y mensajes OpenPGP.                     & Contraseña, gestión de claves e intercambio.    \\
+    age               & Ficheros con contraseña o destinatarios propios. & Segunda solución de cifrado de archivos.        \\
+    LUKS              & Dispositivo o partición a nivel de bloques.      & Protección del sistema y los datos almacenados. \\\bottomrule
+  \end{tabularx}\end{center}
+Las pruebas comprueban recuperación, rechazo de una contraseña incorrecta y comunicación entre usuarios. Las salidas de terminal se transcriben a partir de las sesiones realizadas; las capturas conservan las evidencias disponibles. El análisis es funcional: no incluye mediciones de rendimiento ni una auditoría de las implementaciones.
+
+\clearpage
+\section{GnuPG: del archivo personal al intercambio OpenPGP}
+GnuPG reúne operaciones de cifrado, firma y gestión de claves. Esta integración permite emplear una misma herramienta para proteger un documento personal y para compartirlo con otros usuarios, aunque cada situación requiere un modelo de claves diferente. La versión instalada fue \textbf{GnuPG 2.4.4}, con libgcrypt 1.10.3.
+
+\subsection{Protección mediante contraseña}
+El primer caso utiliza un archivo de texto de 53 bytes, incluido el salto de línea final, guardado como \texttt{original.txt} en \texttt{\textasciitilde/trabajo2-cifrado/pruebas}. Su contenido es «Documento de prueba del trabajo 2 de ciberseguridad.». El tamaño reducido facilita comprobar la recuperación, pero no permite evaluar el comportamiento con grandes volúmenes.
+
+La operación empleada selecciona AES-256 de forma explícita y solicita la contraseña mediante un diálogo interactivo:
+\begin{lstlisting}
+gpg --symmetric --cipher-algo AES256 \
+  --output original.txt.gpg original.txt
+gpg --output recuperado-gpg.txt --decrypt original.txt.gpg
+sha256sum original.txt recuperado-gpg.txt
+\end{lstlisting}
+El descifrado identificó el contenido como \texttt{AES256.CFB encrypted data}. El archivo protegido ocupó 131 bytes y la copia recuperada produjo la misma huella que el original:
+\begin{lstlisting}
+963fa0d5097c201d9852bcbd0761b2e25148e02aef8efba8e2dcb144b669435b
+\end{lstlisting}
+La coincidencia respalda la reversibilidad de la operación sobre los bytes de entrada. El incremento de tamaño procede del formato y de la información necesaria para procesarlo; no representa una medida de seguridad. El original permanece sin cifrar, por lo que la protección efectiva exige controlar también las copias en claro.
+
+\subsection{Por qué las claves públicas cambian el intercambio}
+El modo anterior resulta útil para uso personal, pero compartir la contraseña requiere un canal adecuado. OpenPGP resuelve esa distribución mediante \textbf{cifrado híbrido}: el contenido se protege con una clave de sesión simétrica y esta se cifra para las claves públicas de los destinatarios. La parte privada correspondiente permite recuperar la clave de sesión y, después, el contenido.
+
+La opción \texttt{--recipient} identifica a cada destinatario. Añadir al autor permite conservar una copia que pueda abrir más adelante; crear el mensaje no concede por sí solo capacidad para descifrarlo. El contenido no tiene que duplicarse por cada destinatario: cambia la protección de la clave de sesión.
+
+La \textbf{firma digital} cumple otra función: vincula el documento con una clave de firma y permite detectar cambios en los datos firmados. GnuPG admite combinar firma y cifrado \cite{gpg}. La atribución de esa firma a una persona exige, además, comprobar la titularidad de la clave. Esta distinción guía tanto el intercambio con el compañero como la preparación de la entrega.
+
+\clearpage
+\subsection{Creación y ciclo de vida de la clave}
+La identidad OpenPGP del autor se generó con \texttt{gpg --full-generate-key}, mediante ECC para firmar y cifrar, Curve 25519 y un año de validez. El resultado separa una clave principal \textbf{Ed25519 [SC]}, destinada a firma y certificación, de una subclave \textbf{Cv25519 [E]}, destinada al cifrado. Ambas caducan el 25 de noviembre de 2027.
+
+La identidad declarada es Enrique Sopeña, \texttt{esopurb@etsinf.upv.es}. Su huella principal es:
+\begin{center}\small
+  \texttt{1679 A360 6728 C462 42E3 CBF5 8021 A4A8 8DBD 0ABD}
+\end{center}
+La huella identifica una clave concreta y permite contrastarla antes de utilizarla. El nombre y el correo son etiquetas de identidad; su presencia no garantiza que la clave pertenezca a quien aparenta. Esta precaución adquiere especial relevancia al recuperar claves de servidores públicos.
+
+\subsection{Distribución pública y conservación privada}
+La exportación pública se guardó en el archivo:
+\begin{center}\small
+  \path{~/trabajo2-cifrado/claves/enrique-publica.asc}
+\end{center}
+La opción \texttt{--armor} proporciona una representación textual del archivo, sin convertir en pública la parte privada:
+\begin{lstlisting}
+gpg --armor --output enrique-publica.asc \
+  --export 1679A3606728C46242E3CBF58021A4A88DBD0ABD
+gpg --show-keys --with-fingerprint enrique-publica.asc
+\end{lstlisting}
+El archivo se publicó en keys.openpgp.org y el correo asociado quedó verificado. El servidor comprueba el control del buzón y permite localizar la clave por esa dirección; la verificación no acredita la identidad civil de su titular \cite{servidor}.
+\figura{publicacion-verificada.jpg}{0.46\linewidth}{5.3cm}{Confirmación de publicación de la clave pública con el correo verificado.}
+
+La clave privada se exportó a una carpeta separada junto con el certificado de revocación, con permisos 700 para la carpeta y 600 para sus archivos. El certificado permite anunciar que la clave deja de ser válida, incluso si se pierde el acceso a la privada \cite{gestion}. Una copia en la misma VM no cubre su pérdida: el respaldo externo y la restauración siguen pendientes. Durante la creación inicial se produjo un tiempo de espera; tras comprobar la ausencia de claves guardadas y reiniciar el agente, el segundo intento terminó correctamente.
+
+\clearpage
+\subsection{Intercambio con Pablo Raga Riera}
+La comunicación se realizó con Pablo Raga Riera (\texttt{pragrie@etsinf.upv.es}). Su archivo público contiene una principal Ed25519 y una subclave Cv25519 de cifrado, con huella principal:
+\begin{center}\small
+  \texttt{5696 F914 C74B 9E42 F9B1 3258 B24B B988 9605 FBFE}
+\end{center}
+Tras inspeccionar el archivo e importar la clave, el mensaje se cifró para el compañero y para el autor:
+\begin{lstlisting}
+gpg --output mensaje-para-pablo.gpg --encrypt \
+  --recipient pragrie@etsinf.upv.es \
+  --recipient esopurb@etsinf.upv.es mensaje-para-pablo.txt
+\end{lstlisting}
+La selección por correo es cómoda, pero la huella evita ambigüedades entre claves. GnuPG advirtió de la identidad no certificada y la operación continuó tras aceptarlo. El intercambio directo aporta contexto; al no constar una comparación independiente de huellas, la autenticación documentada es limitada.
+
+\subsection*{Evidencia de recuperación en ambos extremos}
+La captura facilitada por Pablo acredita la recuperación del adjunto enviado por correo. La salida enumera las subclaves de ambos destinatarios, de acuerdo con la configuración empleada.
+\figura{pablo-descifrado.jpeg}{\linewidth}{4cm}{Descifrado del mensaje de Enrique en el equipo de Pablo. Captura facilitada por el compañero.}
+
+El archivo recibido, \texttt{mensaje\_enrique.gpg}, se descifró con la clave privada del autor:
+\begin{center}
+  % Se encuadra la parte superior de la captura original; el archivo no se altera.
+  \includegraphics[width=0.92\linewidth,trim=0 300bp 0 0,clip]{figuras/enrique-descifrado.png}
+  \captionof{figure}{Descifrado del mensaje de Pablo en la máquina virtual de Enrique.}
+\end{center}
+La recuperación para la propia identidad también se había comprobado mediante SHA-256.
+
+El resultado acredita el envío y la recepción de contenido cifrado entre dos usuarios. Los mensajes no se firmaron, de modo que estas evidencias no prueban criptográficamente su autoría. Además, cifrar el adjunto no oculta el asunto, los remitentes ni otros metadatos del correo. La protección del contenido debe distinguirse de la protección integral de la comunicación.
+
+\clearpage
+\section{age como alternativa para el cifrado de ficheros}
+age ofrece una interfaz centrada en proteger archivos, con contraseña o con sus propios tipos de destinatario. La versión instalada fue \textbf{1.1.1}. Su interés en esta comparación reside en resolver el mismo caso personal con una segunda implementación y un formato distinto, no en sustituir las claves OpenPGP exigidas para el intercambio \cite{age}.
+
+La prueba utilizó el original de 53 bytes de la sección anterior:
+\begin{lstlisting}
+age --passphrase --output original.txt.age original.txt
+age --decrypt --output recuperado-age.txt original.txt.age
+sha256sum original.txt recuperado-age.txt
+\end{lstlisting}
+Las huellas coincidieron y el archivo cifrado ocupó \textbf{235 bytes}. En el modo con contraseña, el formato emplea scrypt para la derivación y ChaCha20-Poly1305 para proteger el contenido \cite{ageformato}. La autenticación incorporada al formato no equivale a identificar personalmente al remitente.
+
+Una segunda ejecución introdujo una contraseña incorrecta. El descifrado devolvió \texttt{age: error: incorrect passphrase} y el código de salida fue \textbf{1}, consultado inmediatamente con \texttt{echo \$?}. La operación falló como se esperaba. No se realizaron ensayos de manipulación del archivo ni una prueba negativa equivalente con GnuPG.
+
+\subsection*{Ventajas, inconvenientes y criterio de uso}
+\begin{center}\small
+  \begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}p{2.4cm}YY}
+    \toprule Criterio   & GnuPG                                                            & age                                                               \\\midrule
+    Ventaja principal   & Integra cifrado, firmas y gestión de identidades OpenPGP.        & Interfaz breve para el caso de un archivo con contraseña.         \\
+    Complejidad         & Requiere distinguir confianza, subclaves y destinatarios.        & Menos decisiones para la operación ensayada.                      \\
+    Limitación práctica & La gestión del llavero añade trabajo al uso ocasional.           & Su formato no utiliza las claves OpenPGP del profesor.            \\
+    Caso comprobado     & Contraseña, cifrado para la propia identidad e intercambio real. & Cifrado personal con contraseña y rechazo del secreto incorrecto. \\
+    Tamaño resultante   & 131 bytes.                                                       & 235 bytes.                                                        \\\bottomrule
+  \end{tabularx}\end{center}
+Los formatos no son intercambiables: un archivo age no se descifra con GnuPG ni a la inversa. El mayor tamaño de age en esta muestra no permite concluir que sea menos eficiente en general; con un original tan pequeño, las cabeceras pesan de forma desproporcionada. Tampoco se dispone de medidas para comparar velocidad o consumo de memoria.
+
+Ambas soluciones recuperaron el contenido. GnuPG resulta adecuado para la entrega por la compatibilidad OpenPGP, mientras que age simplifica el caso personal estudiado. En los dos casos deben custodiarse la contraseña y las copias en claro. La caché temporal de GnuPG puede evitar que se repita la solicitud del secreto, sin que ello elimine el cifrado.
+
+\clearpage
+\section{LUKS: protección del sistema instalado}
+El cifrado de archivos acompaña al documento que se comparte. LUKS aborda otra necesidad: proteger los datos del almacenamiento, incluidos los archivos que las aplicaciones escriben de forma ordinaria. La solución opera a nivel de bloques y permite situar un sistema de ficheros sobre un dispositivo cifrado \cite{luks}.
+
+En la instalación de Ubuntu se seleccionaron «Borrar disco e instalar Ubuntu» sobre el disco virtual \texttt{vda} y «Usar LVM y cifrado». El resumen confirmó \textbf{LUKS (LVM)}. La distinción es relevante: LVM organiza los volúmenes lógicos, mientras que LUKS protege su acceso mediante cifrado. El empleo de LVM sin cifrado no proporcionaría esa confidencialidad.
+
+\begin{center}
+  \begin{minipage}[t]{0.49\linewidth}\centering
+    \includegraphics[width=\linewidth]{figuras/luks-opciones.png}
+    \captionof{figure}{Selección de LVM y cifrado.}
+  \end{minipage}\hfill
+  \begin{minipage}[t]{0.49\linewidth}\centering
+    \includegraphics[width=\linewidth]{figuras/luks-resumen.png}
+    \captionof{figure}{Resumen previo a la instalación.}
+  \end{minipage}
+\end{center}
+
+\subsection{Desbloqueo y separación de credenciales}
+La contraseña de LUKS habilita el acceso a la clave del volumen antes de iniciar el sistema. La cuenta de Ubuntu controla posteriormente el acceso a la sesión. Aunque pudieran coincidir sus contraseñas, son mecanismos independientes y el cambio de una no actualiza automáticamente la otra.
+\figura{luks-arranque.png}{0.73\linewidth}{6.7cm}{Solicitud de desbloqueo del dispositivo cifrado antes del inicio de sesión.}
+
+Durante las pruebas se sustituyó la contraseña inicial mediante \texttt{cryptsetup luksChangeKey /dev/vda3}. El reinicio posterior permitió desbloquear con el nuevo secreto. Cambiar esa frase modifica el acceso protegido a la clave de volumen, sin volver a cifrar todos los datos \cite{cambioluks}. La protección depende también de la calidad del secreto elegido, no solo de la longitud de la clave criptográfica.
+
+\clearpage
+\subsection{Estructura y parámetros comprobados}
+La inspección con \texttt{lsblk} confirmó dónde comienza y termina la protección. La siguiente transcripción normaliza el sangrado de la salida:
+\begin{lstlisting}
+NAME                         SIZE TYPE  FSTYPE      MOUNTPOINTS
+vda                           40G disk
+  vda1                         1M part
+  vda2                         2G part  ext4        /boot
+  vda3                        38G part  crypto_LUKS
+    dm_crypt-0                38G crypt LVM2_member
+      ubuntu--vg-ubuntu--lv   38G lvm   ext4        /
+\end{lstlisting}
+La raíz está dentro del volumen LVM, alojado a su vez en la partición LUKS. La ausencia de un montaje separado para \texttt{/home} sitúa los datos de usuario en el mismo sistema de ficheros. \texttt{/boot} permanece fuera del cifrado. El tipo exacto de \texttt{vda1} no se deduce de esta salida y no se le atribuye una función sin consultar la tabla de particiones.
+
+Las consultas \texttt{cryptsetup status dm\_crypt-0}, \texttt{cryptsetup luksDump /dev/vda3} y \texttt{swapon --show} permitieron obtener los siguientes datos:
+\begin{center}
+  \begin{tabularx}{\linewidth}{p{3.5cm}Y}
+    \toprule Propiedad & Resultado e interpretación                                                      \\\midrule
+    Formato            & LUKS2; dispositivo activo en lectura/escritura.                                 \\
+    Cifrado            & \texttt{aes-xts-plain64}.                                                       \\
+    Tamaño de clave    & 512 bits en XTS: dos claves AES de 256 bits.                                    \\
+    Derivación         & Argon2id; coste temporal 26, memoria 78054 KiB y 2 hilos en el volcado inicial. \\
+    Intercambio        & Archivo \texttt{/swap.img}, de unos 3,8 GiB, dentro de la raíz cifrada.         \\\bottomrule
+  \end{tabularx}\end{center}
+Los parámetros de Argon2id corresponden al volcado anterior al cambio de contraseña; el nuevo keyslot no se volvió a inspeccionar. Esa función dificulta las pruebas de contraseñas mediante costes de cálculo y memoria, pero no convierte un secreto predecible en uno fuerte. El volcado ordinario de cabecera no expuso la clave de volumen \cite{dump}.
+
+\subsection{Límites de la protección obtenida}
+La configuración protege la raíz y el intercambio en reposo. Con el sistema desbloqueado, las aplicaciones autorizadas acceden normalmente a sus archivos. AES-XTS no aporta por sí mismo autenticación de los bloques frente a alteraciones maliciosas, y el cifrado tampoco reemplaza los permisos ni las copias de seguridad.
+
+El aislamiento de la VM evita modificar el disco anfitrión, pero no protege al invitado frente a un anfitrión comprometido capaz de observar su memoria. Las pruebas acreditan instalación, arranque e inspección; no incluyen análisis forense con el disco apagado ni ataques al arranque. Por ello, el resultado se limita a la protección configurada, sin afirmar resistencia frente a cualquier amenaza.
+
+\clearpage
+\section{Entrega de la memoria y selección del destinatario}
+La entrega exige conservar una copia legible en Poliformat y enviar por correo otra cifrada para el profesor y el autor. La búsqueda de \texttt{iripoll@disca.upv.es} en \texttt{keyserver.ubuntu.com} devolvió dos claves. Su inspección permitió diferenciar una identidad de correo de una clave concreta:
+\begin{center}\small
+  \begin{tabularx}{\linewidth}{p{3.4cm}YY}
+    \toprule Identificador    & Estado observado                                                  & Decisión                               \\\midrule
+    \texttt{420798B72A397CFA} & RSA-4096; principal [SC] y subclave [E]. Caduca el 04/02/2030.    & Seleccionada para preparar la entrega. \\
+    \texttt{0CA8F748419082EF} & Caducó el 27/04/2016; solo aparece [SC], sin subclave de cifrado. & Descartada para cifrar.                \\\bottomrule
+  \end{tabularx}\end{center}
+Los correos \texttt{iripoll@disca.upv.es} e \texttt{iripoll@upv.es} figuran como identidades de la primera clave. La presencia de dos direcciones no obliga a añadir dos destinatarios: ambas pertenecen al mismo bloque de clave, con huella:
+\begin{center}\small
+  \texttt{8918 4C62 D1BE D3C0 AF11 7260 4207 98B7 2A39 7CFA}
+\end{center}
+La titularidad no queda acreditada por la búsqueda. Falta contrastar esa huella con el profesor o con una fuente suya antes del envío. El estado «desconocida» de GnuPG expresa la ausencia de validez establecida en el llavero local.
+
+\subsection*{Aplicación al documento definitivo}
+Una vez revisado el PDF y confirmada la huella, la operación prevista combina firma del autor y cifrado para los dos destinatarios:
+\begin{lstlisting}
+gpg --output memoria-cifrado.pdf.gpg \
+  --local-user 1679A3606728C46242E3CBF58021A4A88DBD0ABD \
+  --sign --encrypt \
+  --recipient 89184C62D1BED3C0AF117260420798B72A397CFA \
+  --recipient 1679A3606728C46242E3CBF58021A4A88DBD0ABD \
+  memoria-cifrado.pdf
+\end{lstlisting}
+La firma requiere la clave privada del autor; el cifrado emplea las públicas de ambos destinatarios. Incluir al autor permite comprobar la recuperación sin acceder a la privada del profesor. El descifrado de la copia comprobará también la firma y se contrastará el SHA-256 con el PDF de partida.
+
+El PDF legible se subirá a Poliformat y el archivo \texttt{.gpg} se enviará por correo. La clave pública del autor estará disponible para verificar la firma. Este procedimiento protege el adjunto, no los metadatos del correo; no se ha configurado PGP/MIME.
+
+\textbf{Estado:} el cifrado, la verificación de firma y el envío de la memoria definitiva continúan pendientes. El comando anterior documenta el procedimiento preparado y no constituye evidencia de entrega realizada.
+
+\clearpage
+\section{Conclusiones}
+Las pruebas muestran que la protección debe ajustarse al recorrido de la información. LUKS cubre los datos almacenados dentro de la partición cifrada; el cifrado de ficheros conserva la confidencialidad cuando el documento se copia; OpenPGP permite distribuir el acceso entre usuarios. La combinación resulta útil porque cada capa responde a una situación diferente.
+
+GnuPG y age recuperaron el mismo original, mientras que age rechazó la contraseña incorrecta. El intercambio con Pablo demostró el acceso de cada destinatario mediante su clave privada. La comparación favorece GnuPG para esta entrega por su compatibilidad OpenPGP y reconoce la sencillez de age para el caso personal ensayado, sin establecer una superioridad general de seguridad o rendimiento.
+
+\begin{center}\small
+  \begin{tabularx}{\linewidth}{YY}
+    \toprule Requisito                 & Evidencia y estado                                                               \\\midrule
+    Comprender y comparar herramientas & Fundamentos, decisiones y resultados con GnuPG y age (secciones 1--3).           \\
+    Crear y publicar una clave PGP     & Generación, exportación y publicación verificada (sección 2).                    \\
+    Enviar y recibir con un compañero  & Descifrado en ambos extremos del intercambio (sección 2).                        \\
+    Instalar Linux sobre LUKS          & Instalación, desbloqueo y alcance comprobado (sección 4).                        \\
+    Entregar por las dos vías          & Procedimiento preparado; faltan contraste de huella y entrega final (sección 5). \\\bottomrule
+  \end{tabularx}\end{center}
+
+La interpretación conserva los límites de las evidencias: no se firmaron los mensajes del intercambio ni se documentó una comparación independiente de huellas; la prueba negativa se limitó a age. El respaldo privado externo y su restauración también quedan pendientes. Estas observaciones delimitan lo demostrado y orientan las mejoras, sin atribuir al trabajo operaciones no realizadas.
+
+\begingroup\small\raggedright
+\begin{thebibliography}{9}\setlength{\itemsep}{1pt}
+  \bibitem{gpg} GnuPG. \emph{Operational GPG Commands}. \url{https://www.gnupg.org/documentation/manuals/gnupg/Operational-GPG-Commands.html}.
+  \bibitem{age} Proyecto age. Documentación oficial. \url{https://github.com/FiloSottile/age}.
+  \bibitem{ageformato} C2SP. \emph{age: file encryption format}. \url{https://age-encryption.org/v1}.
+  \bibitem{gestion} GnuPG. \emph{OpenPGP Key Management}. \url{https://www.gnupg.org/documentation/manuals/gnupg/OpenPGP-Key-Management.html}.
+  \bibitem{servidor} keys.openpgp.org. \emph{How it works}. \url{https://keys.openpgp.org/about/}.
+  \bibitem{luks} Canonical. \emph{Full disk encryption}. \url{https://documentation.ubuntu.com/security/security-features/storage/encryption-full-disk/}.
+  \bibitem{dump} cryptsetup. \texttt{luksDump(8)}. \url{https://manpages.ubuntu.com/manpages/noble/man8/cryptsetup-luksDump.8.html}.
+  \bibitem{cambioluks} cryptsetup. \texttt{luksChangeKey(8)}. \url{https://manpages.ubuntu.com/manpages/noble/man8/cryptsetup-luksChangeKey.8.html}.
+\end{thebibliography}
+Fuentes consultadas el 25 de noviembre de 2026. Las versiones ejecutadas se indican en el texto.
+\endgroup
+\end{document}
