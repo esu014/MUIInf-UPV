@@ -33,6 +33,10 @@
 *.Rhistory
 .Rproj.user/
 
+# Python
+**/.venv/
+**/__pycache__/
+
 # Carpetas
 /segundo/LSE/lab-SAP/imagenes/
 /segundo/CDA/teoria/diapositivas/
