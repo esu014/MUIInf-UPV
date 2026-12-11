@@ -1,0 +1,48 @@
+
+; Version LPG-td-1.4
+; Seed 2
+; Command line: ../../../planner/lpg-td -o ../../domain-containers.pddl -f ../../prob_containers-8.pddl -n 1 -seed 2 -out plan 
+; Problem ../../prob_containers-8.pddl
+; Time 0.03
+; Search time 0.02
+; Parsing time 0.01
+; Mutex time 0.00
+; MakeSpan 287.00
+
+
+0.0002:   (UNSTACK D H) [12.0000]
+12.0005:   (PUT-DOWN D) [6.0000]
+18.0007:   (PICK-UP C) [5.0000]
+23.0010:   (STACK C B) [10.0000]
+33.0013:   (UNSTACK A G) [12.0000]
+45.0015:   (STACK A D) [10.0000]
+55.0018:   (UNSTACK H F) [12.0000]
+67.0020:   (PUT-DOWN H) [6.0000]
+73.0023:   (UNSTACK G E) [12.0000]
+85.0025:   (STACK G E) [10.0000]
+95.0028:   (UNSTACK G E) [12.0000]
+107.0030:   (PUT-DOWN G) [6.0000]
+113.0033:   (PICK-UP F) [5.0000]
+118.0035:   (STACK F E) [10.0000]
+128.0038:   (UNSTACK A D) [12.0000]
+140.0040:   (PUT-DOWN A) [6.0000]
+146.0042:   (UNSTACK C B) [12.0000]
+158.0045:   (PUT-DOWN C) [6.0000]
+164.0047:   (UNSTACK F E) [12.0000]
+176.0050:   (PUT-DOWN F) [6.0000]
+182.0052:   (PICK-UP G) [5.0000]
+187.0055:   (STACK G B) [10.0000]
+197.0057:   (PICK-UP A) [5.0000]
+202.0060:   (STACK A G) [10.0000]
+212.0062:   (PICK-UP C) [5.0000]
+217.0064:   (STACK C A) [10.0000]
+227.0067:   (PICK-UP H) [5.0000]
+232.0069:   (STACK H C) [10.0000]
+242.0072:   (PICK-UP E) [5.0000]
+247.0074:   (STACK E H) [10.0000]
+257.0077:   (PICK-UP F) [5.0000]
+262.0079:   (STACK F E) [10.0000]
+272.0081:   (PICK-UP D) [5.0000]
+277.0084:   (STACK D F) [10.0000]
+
+

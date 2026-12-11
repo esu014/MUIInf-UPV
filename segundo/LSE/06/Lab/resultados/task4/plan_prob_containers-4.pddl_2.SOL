@@ -1,0 +1,19 @@
+
+; Version LPG-td-1.4
+; Seed 1
+; Command line: ../planner/lpg-td -o domain-containers.pddl -f prob_containers-4.pddl -n 5 -seed 1 -cputime 3 
+; Problem prob_containers-4.pddl
+; Time 0.02
+; Search time 0.02
+; Parsing time 0.00
+; Mutex time 0.00
+; MetricValue 54.00
+
+0.0002:   (PICK-UP CRANE2 B) [5.0000]
+5.0005:   (STACK CRANE2 B A) [10.0000]
+0.0003:   (PICK-UP CRANE1 C) [3.0000]
+15.0007:   (STACK CRANE1 C B) [6.0000]
+15.0007:   (PICK-UP CRANE2 D) [6.0000]
+21.0010:   (STACK CRANE2 D C) [12.0000]
+
+

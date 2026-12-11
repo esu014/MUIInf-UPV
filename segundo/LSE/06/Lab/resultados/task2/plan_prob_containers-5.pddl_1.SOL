@@ -1,0 +1,36 @@
+
+; Version LPG-td-1.4
+; Seed 1
+; Command line: ../planner/lpg-td -o domain-containers.pddl -f prob_containers-5.pddl -n 5 -seed 1 -cputime 3 
+; Problem prob_containers-5.pddl
+; Time 0.02
+; Search time 0.02
+; Parsing time 0.00
+; Mutex time 0.00
+; MakeSpan 171.00
+
+
+0.0002:   (UNSTACK C E) [8.0000]
+8.0005:   (PUT-DOWN C) [4.0000]
+12.0007:   (UNSTACK E B) [9.0000]
+21.0010:   (STACK E D) [7.0000]
+28.0013:   (UNSTACK B A) [12.0000]
+40.0015:   (STACK B C) [10.0000]
+50.0018:   (UNSTACK E D) [9.0000]
+59.0020:   (STACK E D) [7.0000]
+66.0023:   (UNSTACK E D) [9.0000]
+75.0025:   (PUT-DOWN E) [6.0000]
+81.0028:   (PICK-UP A) [4.0000]
+85.0030:   (STACK A E) [8.0000]
+93.0033:   (UNSTACK B C) [12.0000]
+105.0035:   (STACK B D) [10.0000]
+115.0038:   (UNSTACK A E) [10.0000]
+125.0040:   (STACK A E) [8.0000]
+133.0043:   (UNSTACK A E) [10.0000]
+143.0045:   (PUT-DOWN A) [5.0000]
+148.0047:   (PICK-UP E) [4.0000]
+152.0050:   (STACK E B) [7.0000]
+159.0052:   (PICK-UP A) [4.0000]
+163.0055:   (STACK A E) [8.0000]
+
+
