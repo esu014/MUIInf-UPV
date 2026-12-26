@@ -37,10 +37,21 @@
 **/.venv/
 **/__pycache__/
 
+# IA
+**/.agents/
+**/.codex/
+**/.aws/
+/*/**/.git/
+
+# Java
+*.jar
+*.class
+
 # Carpetas
 /segundo/LSE/lab-SAP/imagenes/
 /segundo/CDA/teoria/diapositivas/
 /segundo/**/transparencias/
+**/.vscode/
 
 # MDs específicos que NO se deben rastrear
 segundo/CDA/teoria/tests-propios/**/*.md
@@ -54,6 +65,9 @@ privado/
 *.p12
 *.pfx
 *.kdbx
+
+# Excepciones: carpetas concretas
+!/.git/
 
 # Excepciones: PDFs específicos que sí se deben rastrear
 !segundo/CDA/teoria/tests-propios/**/*.pdf
