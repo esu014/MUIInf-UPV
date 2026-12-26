@@ -1,18 +1,104 @@
-# macOS
+##################################################
+# 1. OPERATING SYSTEM & TEMPORARY FILES
+##################################################
 .DS_Store
+Thumbs.db
+Desktop.ini
 
-#Videos
-*.mp4
+*.tmp
+*.log
 
-# Environment variables
+##################################################
+# 2. ENVIRONMENT, SECRETS & PRIVATE MATERIAL
+##################################################
 .env
 .env.local
+**/.aws/
 
-# LaTeX
+privado/
+*.key
+*.gpg
+*.pgp
+*.asc
+*.p12
+*.pfx
+*.kdbx
+
+##################################################
+# 3. MEDIA & ARCHIVES
+##################################################
+*.mp4
+*.png
+*.zip
+
+##################################################
+# 4. IDEs & EDITORS
+##################################################
+.vs/
+.idea/
+.vscode/
+.gradle/
+.consulo/
+
+*.csproj
+*.unityproj
+*.sln
+*.slnx
+*.suo
+*.user
+*.userprefs
+*.pidb
+*.booproj
+*.svd
+*.pdb
+*.mdb
+*.opendb
+*.VC.db
+*.DotSettings.user
+
+##################################################
+# 5. UNITY
+##################################################
+# Generated files
+**/[Ll]ibrary/
+**/[Tt]emp/
+**/[Oo]bj/
+**/[Ll]ogs/
+**/[Uu]ser[Ss]ettings/
+**/[Mm]emoryCaptures/
+**/[Rr]ecordings/
+
+# Cache
+**/[Aa]ssets/Plugins/Editor/JetBrains*
+**/[Aa]ssets/Unity.VisualScripting.Generated/
+**/[Aa]ssets/Addressables_Temp*/
+**/UIElementsSchema/
+
+# Builds & Crash reports
+**/[Bb]uild/
+**/[Bb]uilds/
+**/[Ee]xported[Oo]bj/
+*.apk
+*.aab
+*.app
+sysinfo.txt
+mono_crash.*
+crashlytics-build.properties
+
+# Reference - Keep tracked:
+# Assets/
+# Packages/
+# ProjectSettings/
+# *.meta
+# Packages/manifest.json
+# Packages/packages-lock.json
+
+##################################################
+# 6. LATEX
+##################################################
 *.aux
 *.fdb_latexmk
 *.fls
-*.log
 *.synctex.gz
 *.synctex
 *.out
@@ -28,53 +114,51 @@
 *.pdf
 *.run.xml
 
+##################################################
+# 7. LANGUAGES (PYTHON, R, JAVA)
+##################################################
+# Python
+.venv/
+__pycache__/
+
 # R
 *.RData
 *.Rhistory
 .Rproj.user/
 
-# Python
-**/.venv/
-**/__pycache__/
-
-# IA
-**/.agents/
-**/.codex/
-**/.aws/
-/*/**/.git/
-
 # Java
 *.jar
 *.class
 
-# Carpetas
+##################################################
+# 8. AI TOOLS & NESTED REPOS
+##################################################
+.agents/
+.codex/
+/*/**/.git/
+
+##################################################
+# 9. PROJECT-SPECIFIC FOLDERS & FILES
+##################################################
 /segundo/LSE/lab-SAP/imagenes/
 /segundo/CDA/teoria/diapositivas/
 /segundo/**/transparencias/
-**/.vscode/
 
-# MDs específicos que NO se deben rastrear
+# Specific Markdown files to ignore
 segundo/CDA/teoria/tests-propios/**/*.md
 
-# Material privado: conservar fuera del repositorio
-privado/
-*.key
-*.gpg
-*.pgp
-*.asc
-*.p12
-*.pfx
-*.kdbx
-
-# Excepciones: carpetas concretas
+##################################################
+# 10. EXCEPTIONS (ALWAYS AT THE BOTTOM)
+##################################################
+# Folders
 !/.git/
 
-# Excepciones: PDFs específicos que sí se deben rastrear
+# Specific PDFs to track
 !segundo/CDA/teoria/tests-propios/**/*.pdf
 !segundo/CDA/**/outputs/**/*.pdf
 
-# Excepciones: MDs específicos que sí se deben rastrear
+# Specific Markdown files to track
 !segundo/CDA/teoria/tests-propios/**/README.md
 
-# Excepciones: logs específicos que sí se deben rastrear
+# Specific logs to track
 !segundo/CDA/pract*/**/salida.log
