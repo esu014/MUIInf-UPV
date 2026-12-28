@@ -112,7 +112,7 @@ crashlytics-build.properties
 *.snm
 *.vrb
 *.pdf
-*.run.xml
+*.run.xml   
 
 ##################################################
 # 7. LANGUAGES (PYTHON, R, JAVA)
@@ -129,6 +129,9 @@ __pycache__/
 # Java
 *.jar
 *.class
+
+# PDDL
+*.SOL
 
 ##################################################
 # 8. AI TOOLS & NESTED REPOS
