@@ -1,0 +1,17 @@
+task,contenedores,semilla1,semilla2,semilla3,semilla4,semilla5,mediana_primera_metrica,mediana_metrica,mediana_semilla,mediana_makespan,mediana_coste,mediana_acciones,mediana_archivo,mejor_metrica,mejor_semilla,mejor_makespan,mejor_coste,mejor_acciones,mejor_archivo
+1,4,45,45,45,45,45,78,45,3,45,,6,task1/planes/n4/seed3/plan_prob_containers-4.pddl_2.SOL,45,1,45,,6,task1/planes/n4/seed1/plan_prob_containers-4.pddl_2.SOL
+1,5,88,88,88,88,88,143,88,3,88,,10,task1/planes/n5/seed3/plan_prob_containers-5.pddl_2.SOL,88,1,88,,10,task1/planes/n5/seed1/plan_prob_containers-5.pddl_2.SOL
+1,8,155,155,155,155,155,276,155,3,155,,18,task1/planes/n8/seed3/plan_prob_containers-8.pddl_3.SOL,155,1,155,,18,task1/planes/n8/seed1/plan_prob_containers-8.pddl_3.SOL
+1,17,423,401,423,456,500,874,423,3,423,,50,task1/planes/n17/seed3/plan_prob_containers-17.pddl_2.SOL,401,2,401,,46,task1/planes/n17/seed2/plan_prob_containers-17.pddl_6.SOL
+2,4,42,42,42,42,42,81,42,3,42,,6,task2/planes/n4/seed3/plan_prob_containers-4.pddl_2.SOL,42,1,42,,6,task2/planes/n4/seed1/plan_prob_containers-4.pddl_2.SOL
+2,5,72,72,72,72,72,116,72,3,72,,10,task2/planes/n5/seed3/plan_prob_containers-5.pddl_2.SOL,72,1,72,,10,task2/planes/n5/seed1/plan_prob_containers-5.pddl_2.SOL
+2,8,137,137,137,137,137,248,137,3,137,,18,task2/planes/n8/seed3/plan_prob_containers-8.pddl_3.SOL,137,1,137,,18,task2/planes/n8/seed1/plan_prob_containers-8.pddl_3.SOL
+2,17,385,372,364,442,422,796,385,1,385,,52,task2/planes/n17/seed1/plan_prob_containers-17.pddl_5.SOL,364,3,364,,48,task2/planes/n17/seed3/plan_prob_containers-17.pddl_8.SOL
+3,4,33,33,33,33,33,90,33,3,33,,6,task3/planes/n4/seed3/plan_prob_containers-4.pddl_3.SOL,33,1,33,,6,task3/planes/n4/seed1/plan_prob_containers-4.pddl_2.SOL
+3,5,54,54,54,54,54,92,54,3,54,,8,task3/planes/n5/seed3/plan_prob_containers-5.pddl_3.SOL,54,1,54,,8,task3/planes/n5/seed1/plan_prob_containers-5.pddl_3.SOL
+3,8,87,86,103,89,93,188,89,4,89,,18,task3/planes/n8/seed4/plan_prob_containers-8.pddl_8.SOL,86,2,86,,18,task3/planes/n8/seed2/plan_prob_containers-8.pddl_7.SOL
+3,17,327,364,343,289,381,652,343,3,343,,62,task3/planes/n17/seed3/plan_prob_containers-17.pddl_2.SOL,289,4,289,,56,task3/planes/n17/seed4/plan_prob_containers-17.pddl_4.SOL
+4,4,54,54,54,54,54,60,54,3,33,21,6,task4/planes/n4/seed3/plan_prob_containers-4.pddl_1.SOL,54,1,33,21,6,task4/planes/n4/seed1/plan_prob_containers-4.pddl_2.SOL
+4,5,92,92,92,92,92,96,92,3,54,38,8,task4/planes/n5/seed3/plan_prob_containers-5.pddl_5.SOL,92,1,54,38,8,task4/planes/n5/seed1/plan_prob_containers-5.pddl_2.SOL
+4,8,163,166,165,166,167,310,166,2,101,65,14,task4/planes/n8/seed2/plan_prob_containers-8.pddl_8.SOL,163,1,93,70,16,task4/planes/n8/seed1/plan_prob_containers-8.pddl_9.SOL
+4,17,671,534,638,561,572,890,572,5,334,238,56,task4/planes/n17/seed5/plan_prob_containers-17.pddl_5.SOL,534,2,302,232,56,task4/planes/n17/seed2/plan_prob_containers-17.pddl_4.SOL
