@@ -113,6 +113,7 @@ crashlytics-build.properties
 *.vrb
 *.pdf
 *.run.xml   
+*.xdv
 
 ##################################################
 # 7. LANGUAGES (PYTHON, R, JAVA)

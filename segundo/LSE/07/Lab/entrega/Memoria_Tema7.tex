@@ -1,0 +1,207 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2cm]{geometry}
+\usepackage[spanish]{babel}
+\usepackage{fontspec}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs,tabularx,array}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{microtype}
+\usepackage{parskip}
+\usepackage{graphicx}
+\usepackage{hyperref}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\setlength{\emergencystretch}{2em}
+\definecolor{codebg}{HTML}{F4F6F8}
+\definecolor{codeborder}{HTML}{DCE2E7}
+\definecolor{codegray}{HTML}{616B75}
+\definecolor{codeblue}{HTML}{1659A4}
+\definecolor{codegreen}{HTML}{24734A}
+\definecolor{codered}{HTML}{A33F34}
+\lstdefinelanguage{PDDL}{
+  sensitive=false,
+  alsoletter={:-},
+  morekeywords={define,domain,problem,:requirements,:typing,:durative-actions,
+    :fluents,:types,:predicates,:functions,:durative-action,:parameters,
+    :duration,:condition,:effect,:objects,:init,:goal,:metric,minimize,maximize,
+    and,not,at,start,end,over,all,increase,decrease,assign},
+  morecomment=[l]{;}
+}
+\lstdefinestyle{code}{
+  basicstyle=\ttfamily\small,
+  numbers=left,
+  firstnumber=1,
+  numberstyle=\scriptsize\color{codegray},
+  numbersep=9pt,
+  stepnumber=1,
+  keywordstyle=\color{codeblue}\bfseries,
+  commentstyle=\color{codegreen}\itshape,
+  stringstyle=\color{codered},
+  backgroundcolor=\color{codebg},
+  frame=single,
+  rulecolor=\color{codeborder},
+  framerule=0.5pt,
+  xleftmargin=2em,
+  framexleftmargin=1.5em,
+  xrightmargin=0.3em,
+  breaklines=true,
+  columns=fullflexible,
+  keepspaces=true,
+  showstringspaces=false,
+  tabsize=4,
+  aboveskip=6pt,
+  belowskip=6pt
+}
+\lstset{style=code}
+\title{Trabajo académico -- Tema 7\\Planificación temporal de entrega de paquetes}
+\author{Enrique Sopeña}
+\date{}
+\begin{document}
+\maketitle
+% Borrador técnico de apoyo. Completar las valoraciones y conclusiones personales.
+
+\section{Datos y variables de decisión}
+
+Para trabajar con las horas he utilizado minutos tomando las 12:00
+como minuto 0. Por ejemplo, las 09:00 corresponden a -180 y las 20:00
+a 480. He guardado los horarios y las duraciones en vectores siguiendo
+el orden de los paquetes P1 a P5.
+
+\begin{lstlisting}[language=Java]
+int[] duracion = {30, 60, 30, 120, 60};
+int[] apertura1 = {-180, 0, 120, -180, 0};
+int[] cierre1 = {90, 150, 300, 300, 150};
+int[] apertura2 = {300, 270, 360, 390, 390};
+int[] cierre2 = {510, 390, 510, 510, 450};
+int viaje = 30;
+int limite = 480;
+\end{lstlisting}
+
+He definido una variable entera para el inicio de cada entrega y otra
+para el regreso al depósito.
+
+\begin{lstlisting}[language=Java,morekeywords={IntVar,Model,Solution}]
+IntVar[] inicio = model.intVarArray(
+    "Inicio", duracion.length, viaje, limite);
+IntVar regreso = model.intVar(
+    "Regreso", viaje, limite);
+\end{lstlisting}
+
+Las variables pueden tomar valores entre 30 y 480. Los 30 minutos
+corresponden al primer viaje desde el depósito y los 480 a la hora máxima
+de regreso. No he necesitado una variable para el orden de las entregas,
+ya que este se obtiene a partir de las horas de inicio.
+
+\section{Restricciones del modelo}
+
+\subsection{Franjas horarias}
+
+La entrega debe hacerse por completo dentro de una de las dos franjas.
+Para evitar que termine fuera del horario del cliente, he restado su
+duración a la hora de cierre.
+
+\begin{lstlisting}[language=Java]
+model.arithm(inicio[i], ">=", apertura1[i]).post();
+model.or(
+    model.arithm(inicio[i], "<=", cierre1[i] - duracion[i]),
+    model.arithm(inicio[i], ">=", apertura2[i])
+).post();
+model.arithm(inicio[i], "<=", cierre2[i] - duracion[i]).post();
+\end{lstlisting}
+
+La primera y la última restricción fijan el inicio más temprano y
+el más tardío. He utilizado un \texttt{or} para que la entrega termine
+dentro de la primera franja o comience en la segunda. Por ejemplo, P4
+tiene que empezar como tarde a las 15:00 si se utiliza la primera franja,
+porque la entrega dura dos horas y el cliente cierra a las 17:00.
+
+\newpage
+\subsection{Orden y tiempo entre entregas}
+
+He añadido una restricción para cada pareja de paquetes. Una entrega
+tiene que terminar al menos 30 minutos antes de que comience la otra,
+para dejar tiempo al desplazamiento. Si $s_i$ es el inicio de una entrega
+y $d_i$ su duración, la restricción es:
+\[
+    s_i\ge s_j+d_j+30 \quad\lor\quad
+    s_j\ge s_i+d_i+30.
+\]
+
+\begin{lstlisting}[language=Java]
+for (int j = 0; j < i; j++) {
+    model.or(
+        model.arithm(inicio[i], ">=", inicio[j], "+",
+                     duracion[j] + viaje),
+        model.arithm(inicio[j], ">=", inicio[i], "+",
+                     duracion[i] + viaje)
+    ).post();
+}
+\end{lstlisting}
+
+He utilizado $j<i$ para no comparar dos veces la misma pareja de paquetes.
+
+\subsection{Regreso y función objetivo}
+
+Para limitar la hora de regreso he añadido una restricción por paquete.
+El regreso al depósito no puede ser anterior al final de la entrega
+más los 30 minutos de viaje.
+
+\begin{lstlisting}[language=Java]
+model.arithm(regreso, ">=", inicio[i], "+",
+             duracion[i] + viaje).post();
+\end{lstlisting}
+
+Una vez añadidas las restricciones, he utilizado la variable
+\texttt{regreso} como objetivo de minimización.
+
+\begin{lstlisting}[language=Java,morekeywords={Solution}]
+Solution solution = model.getSolver()
+    .findOptimalSolution(regreso, false);
+\end{lstlisting}
+
+\newpage
+\section{Resultados}
+
+\begin{center}
+    \begin{tabular}{rlllr}
+        \toprule
+        Orden & Viaje        & Paquete  & Entrega      & Franja \\
+        \midrule
+        1     & 12:00--12:30 & P5       & 12:30--13:30 & 1      \\
+        2     & 13:30--14:00 & P4       & 14:00--16:00 & 1      \\
+        3     & 16:00--16:30 & P3       & 16:30--17:00 & 1      \\
+        4     & 17:00--17:30 & P2       & 17:30--18:30 & 2      \\
+        5     & 18:30--19:00 & P1       & 19:00--19:30 & 2      \\
+        6     & 19:30--20:00 & Depósito & --           & --     \\
+        \bottomrule
+    \end{tabular}
+\end{center}
+
+El plan obtenido cumple todos los horarios y no hay esperas entre
+entregas. P3 y P2 terminan justo a la hora de cierre de la franja elegida.
+
+\subsection{Justificación de optimalidad}
+
+El tiempo total de entrega es de:
+\[
+    30+60+30+120+60=300\text{ min}.
+\]
+Se necesitan seis viajes: uno para salir del depósito, cuatro entre clientes y
+otro para regresar.
+\[
+    6\cdot30=180\text{ min}.
+\]
+
+Por tanto, el tiempo mínimo necesario es de $300+180=480$ minutos.
+El plan obtenido dura exactamente ese tiempo y regresa al depósito
+a las 20:00. No es posible encontrar una solución más rápida.
+
+\section{Conclusiones}
+
+El plan obtenido no deja margen para retrasos. Si una entrega o un viaje
+dura más de lo previsto, la furgoneta llegaría tarde al depósito. El modelo
+permite probar otros horarios y tiempos de entrega cambiando los datos de
+entrada, siempre que se mantengan dos franjas separadas por cliente.
+
+\end{document}

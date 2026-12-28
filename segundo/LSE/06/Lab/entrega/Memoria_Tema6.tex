@@ -1,0 +1,310 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2cm]{geometry}
+\usepackage[spanish]{babel}
+\usepackage{fontspec}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs,tabularx,array}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{microtype}
+\usepackage{parskip}
+\usepackage{graphicx}
+\usepackage{hyperref}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\setlength{\emergencystretch}{2em}
+\definecolor{codebg}{HTML}{F4F6F8}
+\definecolor{codeborder}{HTML}{DCE2E7}
+\definecolor{codegray}{HTML}{616B75}
+\definecolor{codeblue}{HTML}{1659A4}
+\definecolor{codegreen}{HTML}{24734A}
+\definecolor{codered}{HTML}{A33F34}
+\lstdefinelanguage{PDDL}{
+  sensitive=false,
+  alsoletter={:-},
+  morekeywords={define,domain,problem,:requirements,:typing,:durative-actions,
+    :fluents,:types,:predicates,:functions,:durative-action,:parameters,
+    :duration,:condition,:effect,:objects,:init,:goal,:metric,minimize,maximize,
+    and,not,at,start,end,over,all,increase,decrease,assign},
+  morecomment=[l]{;}
+}
+\lstdefinestyle{code}{
+  basicstyle=\ttfamily\small,
+  numbers=left,
+  firstnumber=1,
+  numberstyle=\scriptsize\color{codegray},
+  numbersep=9pt,
+  stepnumber=1,
+  keywordstyle=\color{codeblue}\bfseries,
+  commentstyle=\color{codegreen}\itshape,
+  stringstyle=\color{codered},
+  backgroundcolor=\color{codebg},
+  frame=single,
+  rulecolor=\color{codeborder},
+  framerule=0.5pt,
+  xleftmargin=2em,
+  framexleftmargin=1.5em,
+  xrightmargin=0.3em,
+  breaklines=true,
+  columns=fullflexible,
+  keepspaces=true,
+  showstringspaces=false,
+  tabsize=4,
+  aboveskip=6pt,
+  belowskip=6pt
+}
+\lstset{style=code}
+\title{Trabajo académico -- Tema 6\\Logística portuaria con PDDL}
+\author{Enrique Sopeña}
+\date{}
+\begin{document}
+\maketitle
+
+\section{Task 1. Ejecución del modelo original}
+
+La base es el dominio original, que no he modificado para esta tarea.
+He trabajado con los problemas de 4, 5, 8 y 17 contenedores. Para comparar
+los resultados, he utilizado cinco semillas distintas (de 1 a 5),
+un máximo de 10 soluciones y 5 segundos de CPU por ejecución.
+
+\begin{lstlisting}[language=bash]
+../planner/lpg-td -o domain-containers.pddl \
+       -f prob_containers-4.pddl -n 10 -seed 1 -cputime 5
+\end{lstlisting}
+
+Para la comparación he seleccionado el mejor plan de cada ejecución,
+teniendo en cuenta su duración (makespan). Por ejemplo, en el problema de 4 contenedores el primer
+plan dura 78 unidades de tiempo, mientras que el mejor dura 45.
+
+
+\section{Task 2. Duraciones variables}
+
+He añadido cuatro funciones numéricas que reciben el contenedor como
+parámetro.
+
+\begin{lstlisting}[language=PDDL]
+(:functions
+    (duration-pick-up ?x - container)
+    (duration-put-down ?x - container)
+    (duration-stack ?x - container)
+    (duration-unstack ?x - container)
+)
+\end{lstlisting}
+
+En cada acción he sustituido la duración fija por la función que le
+corresponde. Los valores se definen en el archivo del problema.
+Como el enunciado no da todos los tiempos, he utilizado valores de prueba.
+
+\begin{lstlisting}[language=PDDL]
+; Duracion en pick-up (dominio)
+:duration (= ?duration (duration-pick-up ?x))
+
+; Valores para el contenedor A (problema)
+(= (duration-pick-up A) 4)
+(= (duration-put-down A) 5)
+(= (duration-stack A) 8)
+(= (duration-unstack A) 10)
+\end{lstlisting}
+
+En el problema de 4 contenedores, el plan sigue teniendo seis acciones,
+pero su duración pasa de 45 a 42. La diferencia se debe al cambio de
+los tiempos de las acciones, no a que se hagan menos operaciones.
+
+\newpage
+\section{Task 3. Varias grúas}
+
+En esta tarea he añadido el tipo \texttt{crane} y he modificado los
+predicados \texttt{crane\_empty} y \texttt{holding}. Esto permite controlar por
+separado si cada grúa está libre y qué contenedor está sujetando.
+
+\begin{lstlisting}[language=PDDL]
+(:types
+    container - object
+    crane - object
+)
+; Predicados modificados
+(crane_empty ?z - crane)
+(holding ?z - crane ?x - container)
+\end{lstlisting}
+
+También he añadido la grúa como parámetro en las cuatro acciones.
+Por ejemplo, al recoger un contenedor se comprueba que la grúa está
+libre y se marca como ocupada al comenzar la acción.
+
+\begin{lstlisting}[language=PDDL]
+(:durative-action pick-up
+ :parameters (?z - crane ?x - container)
+ :duration (= ?duration (duration-pick-up ?x))
+ :condition (and (at start (clear ?x))
+                 (at start (onfloor ?x))
+                 (at start (crane_empty ?z)))
+ :effect (and (at start (not (onfloor ?x)))
+              (at start (not (clear ?x)))
+              (at start (not (crane_empty ?z)))
+              (at end (holding ?z ?x))))
+\end{lstlisting}
+
+La grúa vuelve a estar libre cuando termina de dejar el contenedor en
+el suelo o encima de otro. Para cada problema he definido dos grúas,
+ambas libres al inicio.
+
+\begin{lstlisting}[language=PDDL]
+; Objetos
+crane1 crane2 - crane
+; Estado inicial
+(crane_empty crane1)
+(crane_empty crane2)
+\end{lstlisting}
+
+El plan de 4 contenedores queda de la siguiente manera (tiempos redondeados):
+
+\begin{center}
+  \begin{tabular}{llrr}
+    \toprule Grúa & Acción    & Inicio & Fin \\
+    \midrule
+    crane2        & pick-up B & 0      & 5   \\
+    crane1        & pick-up C & 0      & 3   \\
+    crane2        & stack B A & 5      & 15  \\
+    crane1        & stack C B & 15     & 21  \\
+    crane2        & pick-up D & 15     & 21  \\
+    crane2        & stack D C & 21     & 33  \\
+    \bottomrule
+  \end{tabular}
+\end{center}
+
+Las dos grúas pueden recoger B y C al mismo tiempo, pero C no se puede
+colocar encima de B hasta que termine el apilamiento de B sobre A.
+Mientras se apila C, la otra grúa puede recoger D. Así se reduce
+el tiempo de 42 a 33 unidades.
+
+\newpage
+\section{Task 4. Tiempo y coste}
+
+Para esta ampliación he añadido una función que guarda el coste total del
+plan. Su valor inicial es 0 y aumenta cuando termina cada acción.
+
+\begin{lstlisting}[language=PDDL]
+; Funcion en el dominio
+(total-cost)
+
+; Estado inicial
+(= (total-cost) 0)
+
+; Efecto de pick-up
+(at end (increase (total-cost) 2))
+\end{lstlisting}
+
+He utilizado los siguientes costes de prueba. Las operaciones de apilar
+y desapilar tienen un coste mayor que las de recoger un contenedor del
+suelo o dejarlo en él.
+
+\begin{center}
+  \begin{tabular}{lr}
+    \toprule Acción & Coste \\
+    \midrule
+    pick-up         & 2     \\
+    put-down        & 3     \\
+    stack           & 5     \\
+    unstack         & 6     \\
+    \bottomrule
+  \end{tabular}
+\end{center}
+
+También he cambiado la métrica para minimizar la suma del tiempo y el
+coste, dando el mismo peso a ambos valores.
+
+\begin{lstlisting}[language=PDDL]
+(:metric minimize (+ (total-time) (total-cost)))
+\end{lstlisting}
+
+Para el problema de 4 contenedores, el coste del plan de seis acciones
+es $3\cdot2+3\cdot5=21$. Si se suma su duración, la métrica es
+$33+21=54$.
+
+Para comprobar si más tiempo de búsqueda mejora los resultados, se han
+realizado tres ejecuciones adicionales por cada problema de 8 y 17
+contenedores (semillas 1, 2 y 4), con un límite de 15 segundos de CPU y
+20 soluciones. El mejor resultado para 8 contenedores mejora de 163 a 162,
+mientras que el de 17 sigue siendo el mismo.
+
+\begin{center}
+  \begin{tabular}{rrrr}
+    \toprule Contenedores & Duración & Coste & Suma \\
+    \midrule
+    4                     & 33       & 21    & 54   \\
+    5                     & 54       & 38    & 92   \\
+    8                     & 87       & 75    & 162  \\
+    17                    & 302      & 232   & 534  \\
+    \bottomrule
+  \end{tabular}
+\end{center}
+
+La tabla recoge el mejor resultado de la tarea 4 para cada problema,
+incluidas las ejecuciones adicionales. Un menor valor de la métrica
+no implica necesariamente que el plan sea más rápido, ya que también
+depende del coste.
+
+\newpage
+\section{Comparación de resultados}
+
+La comparación parte de las 80 ejecuciones con los mismos parámetros,
+cinco por problema y tarea. En la tabla aparecen la mediana (M) y el
+mejor resultado (B) de cada problema.
+Las tareas 1, 2 y 3 utilizan la duración del plan como métrica, mientras
+que la cuarta utiliza la suma de tiempo y coste.
+
+\begin{center}
+  \begin{tabular}{rrrrr}
+    \toprule
+    $N$ & Task 1 M/B & Task 2 M/B & Task 3 M/B & Task 4 M/B \\
+    \midrule
+    4   & 45/45      & 42/42      & 33/33      & 54/54      \\
+    5   & 88/88      & 72/72      & 54/54      & 92/92      \\
+    8   & 155/155    & 137/137    & 89/86      & 166/163    \\
+    17  & 423/401    & 385/364    & 343/289    & 572/534    \\
+    \bottomrule
+  \end{tabular}
+\end{center}
+
+Las tareas 2 y 3 tienen los mismos tiempos de las acciones, por lo que
+la comparación permite ver el efecto de añadir otra grúa.
+En los cuatro problemas se reduce la mediana de la duración. En el caso
+de 17 contenedores el mejor plan pasa de 364 a 289 unidades de tiempo.
+El tiempo no tiene por qué reducirse a la mitad porque hay operaciones que no se pueden hacer
+al mismo tiempo.
+
+En los problemas de 4 y 5 contenedores se obtienen los mismos resultados
+con las cinco semillas de cada tarea. En el de 17 contenedores hay diferencias. Por ejemplo,
+en la primera tarea el mejor plan de la semilla 2 dura 401 unidades,
+mientras que el de la semilla 5 dura 500.
+
+\subsection{Comparación de tiempo y coste}
+
+Para comparar las tareas 3 y 4 con la misma métrica, he tenido en cuenta
+el coste calculado a partir de los mejores planes de la tarea 3.
+
+\begin{center}
+  \begin{tabular}{rrrrr}
+    \toprule Contenedores & Duración (T3) & Coste (T3) & Suma (T3) & Mejor T4 \\
+    \midrule
+    8                     & 86            & 75         & 161       & 162      \\
+    17                    & 289           & 226        & 515       & 534      \\
+    \bottomrule
+  \end{tabular}
+\end{center}
+
+Los valores de la tabla muestran que ya existían planes válidos con una
+métrica menor que los obtenidos directamente en la tarea 4. Los valores
+161 y 515 son costes y tiempos calculados a partir de los planes de la
+tarea 3, no resultados de una nueva ejecución de LPG.
+
+\section{Conclusiones}
+
+La incorporación de otra grúa ha reducido la duración del plan en todos
+los problemas. Sin embargo, hay operaciones que no pueden realizarse a
+la vez. En la tarea 4, los resultados muestran que LPG puede encontrar
+planes válidos sin llegar a encontrar el mejor. Para una aplicación real,
+ajustaría los costes y los pesos de la métrica según la importancia del
+tiempo y el coste de las operaciones.
+
+\end{document}
